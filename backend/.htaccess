@@ -1,6 +1,10 @@
 # Apache (XAMPP or hosting) configuration for the FlightPHP API.
 RewriteEngine On
 
+# Pass the "Authorization: Bearer <token>" header to PHP (Apache does not always do it by itself).
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # Do not redirect "/services" to "/services/" just because backend/services/ is also a folder.
 DirectorySlash Off
 

@@ -1,59 +1,93 @@
 /*
- * Shared AJAX helper for the DronePilot REST API (backend/).
- * Views never call fetch() for data; frontend service files (weatherService.js, ...) use apiGet().
- * Milestone 4 extends this file with POST/PUT/DELETE and the JWT header.
+ * Shared AJAX helper for our REST API (backend/). Only the files in services/ call it.
+ * - The JWT from the login is sent with every request: "Authorization: Bearer <token>".
+ * - 401: the session is cleared and main.js opens the login page ("dronepilot:unauthorized").
+ * - 403: main.js shows a "no permission" message ("dronepilot:forbidden").
  */
 const API_BASE_URL = 'backend/';
-// The backend may call Open-Meteo twice (city lookup + forecast) with a 5 s timeout each.
-const API_TIMEOUT_MS = 15000;
+const TOKEN_STORAGE_KEY = 'dronepilot_token';
+const USER_STORAGE_KEY = 'dronepilot_user';
 
+// Error with the HTTP status (0 = no connection to the server).
 class ApiError extends Error {
     constructor(message, status) {
         super(message);
-        this.name = 'ApiError';
-        // 0 = no answer (network error or timeout), otherwise the HTTP status code.
         this.status = status;
     }
 }
 
-async function apiGet(path, params = {}) {
+// The saved JWT, or null when nobody is logged in.
+function getStoredToken() {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+// Removes the token and the saved user (logout or expired session).
+function clearStoredSession() {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
+}
+
+// Sends one request with fetch() and returns the JSON answer, or throws ApiError.
+async function apiRequest(method, path, options = {}) {
     const url = new URL(path, new URL(API_BASE_URL, window.location.href));
-    Object.entries(params).forEach(function ([key, value]) {
+    Object.entries(options.params || {}).forEach(function ([key, value]) {
         url.searchParams.set(key, value);
     });
 
-    // Abort the request when the server does not answer in time.
-    const controller = new AbortController();
-    const timer = setTimeout(function () {
-        controller.abort();
-    }, API_TIMEOUT_MS);
+    const headers = { Accept: 'application/json' };
+    const token = getStoredToken();
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+    const fetchOptions = { method, headers };
+    if (options.body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+        fetchOptions.body = JSON.stringify(options.body);
+    }
 
     let response;
     try {
-        response = await fetch(url, {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal
-        });
+        response = await fetch(url, fetchOptions);
     } catch (error) {
-        throw new ApiError(error.name === 'AbortError' ? 'Request timed out.' : 'Network error.', 0);
-    } finally {
-        clearTimeout(timer);
+        throw new ApiError('Nema veze sa serverom.', 0);
     }
 
-    let data = null;
-    try {
-        data = await response.json();
-    } catch (error) {
-        data = null;
-    }
+    const data = await response.json().catch(function () {
+        return null;
+    });
 
     if (!response.ok) {
-        // The API always answers errors as {"error": "..."}.
-        throw new ApiError(data && data.error ? data.error : `HTTP ${response.status}`, response.status);
-    }
-    if (data === null) {
-        throw new ApiError('The server did not return valid JSON.', response.status);
+        // The API answers errors as {"error": "..."}.
+        const message = data && data.error ? data.error : `HTTP ${response.status}`;
+        // Only a request with a token means "session over"; a wrong password on the login form is a normal 401.
+        if (response.status === 401 && token) {
+            clearStoredSession();
+            window.dispatchEvent(new CustomEvent('dronepilot:unauthorized'));
+        } else if (response.status === 403 && token) {
+            window.dispatchEvent(new CustomEvent('dronepilot:forbidden'));
+        }
+        throw new ApiError(message, response.status);
     }
 
     return data;
+}
+
+// GET with optional query parameters, e.g. apiGet('weather/forecast', { city: 'Mostar' }).
+function apiGet(path, params = {}) {
+    return apiRequest('GET', path, { params });
+}
+
+// POST with a JSON body.
+function apiPost(path, body) {
+    return apiRequest('POST', path, { body });
+}
+
+// PUT with a JSON body.
+function apiPut(path, body) {
+    return apiRequest('PUT', path, { body });
+}
+
+// DELETE.
+function apiDelete(path) {
+    return apiRequest('DELETE', path);
 }

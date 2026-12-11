@@ -1,46 +1,35 @@
 <?php
 
 /*
- * Order routes. Each route only reads the request, calls order_service and returns JSON.
- * Validation and business rules live in services/OrderService.php.
+ * Order routes (any logged-in user). A customer sees, books and cancels only their own orders;
+ * an administrator manages all of them. Deleting is for administrators only.
+ * Rules live in services/OrderService.php.
  */
 
-// GET /orders?user_id=2 returns the orders of one user.
 Flight::route('GET /orders', function () {
-    $userId = Flight::request()->query['user_id'] ?? null;
-
-    if ($userId !== null) {
-        $userId = filter_var($userId, FILTER_VALIDATE_INT);
-        if ($userId === false || $userId < 1) {
-            throw new HttpException(400, 'The user_id parameter must be a positive whole number.');
-        }
-        Flight::json(Flight::order_service()->getByUserId($userId));
-        return;
-    }
-
-    Flight::json(Flight::order_service()->getAll());
-});
+    Flight::json(Flight::order_service()->getAllFor(currentUser()));
+})->addMiddleware(authOnly());
 
 Flight::route('GET /orders/@id:[0-9]+', function ($id) {
-    Flight::json(Flight::order_service()->getById((int) $id));
-});
+    Flight::json(Flight::order_service()->getByIdFor((int) $id, currentUser()));
+})->addMiddleware(authOnly());
 
 Flight::route('POST /orders', function () {
-    $id = Flight::order_service()->add(getRequestBody());
+    $id = Flight::order_service()->addFor(getRequestBody(), currentUser());
     Flight::json(Flight::order_service()->getById($id), 201);
-});
+})->addMiddleware(authOnly());
 
 Flight::route('PUT /orders/@id:[0-9]+', function ($id) {
-    Flight::order_service()->update(getRequestBody(), (int) $id);
+    Flight::order_service()->updateFor(getRequestBody(), (int) $id, currentUser());
     Flight::json(Flight::order_service()->getById((int) $id));
-});
+})->addMiddleware(authOnly());
 
 Flight::route('DELETE /orders/@id:[0-9]+', function ($id) {
     Flight::order_service()->delete((int) $id);
     Flight::json(['message' => 'Order deleted.']);
-});
+})->addMiddleware(adminOnly());
 
-// All media files of one order.
+// Delivered files of one order (customers: own orders only).
 Flight::route('GET /orders/@id:[0-9]+/media', function ($id) {
-    Flight::json(Flight::media_service()->getByOrderId((int) $id));
-});
+    Flight::json(Flight::media_service()->getByOrderIdFor((int) $id, currentUser()));
+})->addMiddleware(authOnly());

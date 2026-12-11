@@ -33,10 +33,18 @@ Milestone work from later milestones.
 - `frontend/views/` contains HTML page fragments. Views never contain their own
   navbar; `main.js` updates the shared navbar (active link, login state).
 - `frontend/css/style.css` contains project CSS.
-- `frontend/js/main.js` contains the current hash router and shared UI behavior.
+- `frontend/js/main.js` contains the hash router, route guards (`requiresAuth`,
+  `adminOnly`, `guestOnly`), the shared navbar, 401/403 handling, notices
+  (`showNotice()`), and shared helpers (`createElement()`, `formatPrice()` ...).
+- `frontend/js/pages/` contains the logic of each view, one `init...Page()`
+  function per route: `homePage.js` (catalog, weather widget), `authPages.js`
+  (login, register), `profilePage.js` (personal dashboard, booking, own
+  orders), `adminPage.js` (statistics and CRUD for all entities).
 - `frontend/js/services/` contains the only code that calls the backend:
-  `apiService.js` (`apiGet()`, timeout, `ApiError`) and one service per feature
-  (`weatherService.js`, `adminService.js`).
+  `apiService.js` (`apiGet/apiPost/apiPut/apiDelete`, JWT header, timeout,
+  `ApiError`, 401/403 events) and one service per feature (`authService.js`,
+  `catalogService.js`, `orderService.js`, `weatherService.js`,
+  `adminService.js`). The JWT is stored in `localStorage` (`dronepilot_token`).
 - The root `.htaccess` sends `Cache-Control: no-cache` for HTML, JS, and CSS, so
   browsers always revalidate frontend files instead of showing an old version.
 - `backend/.htaccess` sends Apache requests to FlightPHP and blocks direct access
@@ -46,7 +54,8 @@ Milestone work from later milestones.
 - `server.php` is the router script for `php -S localhost:8000 server.php`; it
   sends `/backend/...` requests to `backend/index.php` and serves Swagger UI.
 - `backend/index.php` is the FlightPHP entry point: it sets the time zone,
-  registers the global JSON error handlers, services, and route files.
+  registers `ErrorHandler`, the services, and all route files inside one
+  `Flight::group('')` with `RequestLogMiddleware`.
 - `backend/config/` contains database and secret configuration:
   `config.php` (ignored by Git), `config.example.php`, `AppConfig.php`
   (reads `config.php`; named this way because `Config.php` and `config.php`
@@ -57,11 +66,32 @@ Milestone work from later milestones.
 - `backend/services/` contains application business logic and external API logic.
   `BaseService` provides shared CRUD, 404 handling, the `validate()`,
   `beforeDelete()`, and `present()` hooks, and the `clean*()` validation helpers.
-  `WeatherService` integrates the Open-Meteo API.
+  `WeatherService` integrates the Open-Meteo API. `AuthService` registers users,
+  checks passwords with `password_verify()`, issues and verifies JWTs
+  (firebase/php-jwt, HS256, `jwt_secret` and `jwt_ttl_hours` from `config.php`).
+  Ownership rules ("a customer sees and cancels only own orders") live in the
+  `...For($authUser)` methods of `OrderService`, `MediaService`, `UserService`.
 - `backend/routes/` contains FlightPHP REST routes, one file per entity, plus
-  `RouteHelpers.php` (`getRequestBody()`).
-- `backend/middleware/` contains authentication, authorization, logging, and
-  error-handling middleware. `HttpException` carries 4xx/5xx status codes.
+  `RouteHelpers.php`: `getRequestBody()`, `authOnly()`, `adminOnly()` (middleware
+  lists for `->addMiddleware(...)`) and `currentUser()`.
+- `backend/middleware/` contains the reusable middleware: `AuthMiddleware` (JWT,
+  401), `RoleMiddleware` (roles, 403), `RequestLogMiddleware` (every request to
+  `info.log`), `ErrorHandler` (JSON errors, `error.log`, no stack traces) and
+  `HttpException` (4xx/5xx status codes). Middleware throws `HttpException`
+  instead of calling `Flight::jsonHalt()`, because `jsonHalt()` exits before
+  the request can be logged.
+
+## Access Rules (Milestone 4)
+
+| Who | Allowed |
+| --- | --- |
+| Guest | `GET /`, `POST /auth/register`, `POST /auth/login`, `GET /services`, `GET /drones`, `GET /weather/*` |
+| User (customer) | Guest routes, `GET/PUT /auth/me`, own orders (`GET /orders`, `POST /orders` with booking fields only, `PUT /orders/{id}` only `{"status":"cancelled"}` for own draft/pending orders), `GET /orders/{id}/media` for own orders |
+| Admin | Everything, full CRUD for all 7 entities. An admin cannot deactivate, demote, or delete their own account; the built-in roles Admin and User cannot be renamed or deleted. |
+
+Every new protected route must add `->addMiddleware(authOnly())` or
+`->addMiddleware(adminOnly())`, a `security: [['bearerAuth' => []]]` entry, and
+401/403 responses in its OpenAPI file.
 - `backend/public/v1/docs/` contains Swagger UI, `swagger.php` (generates the
   OpenAPI JSON), `doc_setup.php` (API info and schemas), and `paths/` (one
   `*Paths.php` file with swagger-php attributes per route file).
@@ -123,11 +153,13 @@ docs/
   API, booking weather check): completed on branch `milestone3`. The home page
   shows the "Vrijeme za let" weather widget through `weatherService.js`, and
   the admin panel (`#/admin?section=...`) lists all entities through
-  `adminService.js` (read-only until Milestone 4). The API
-  has no authentication yet; every endpoint is public until Milestone 4. The
-  other frontend pages still use static data and mock login.
-- Milestone 4 (JWT, roles, middleware, request logging, AJAX frontend including
-  the booking form and weather message): not started.
+  `adminService.js`.
+- Milestone 4 (JWT login and registration, role middleware, request logging and
+  error handling middleware, info/error logs, fully connected frontend):
+  completed on branch `milestone4`. No static entity data remains in the
+  frontend: the home page catalog, the profile dashboard with booking and the
+  weather refusal message, and the admin panel with CRUD for all seven
+  entities read and write through the REST API.
 - Milestone 5 (validations on both sides, deployment): not started.
 
 ## AI Assistant Rules
@@ -135,7 +167,8 @@ docs/
 1. Keep HTML, CSS, and JavaScript separate.
 2. Do not add inline `<style>` blocks or inline JavaScript to HTML views.
 3. Put custom CSS in `frontend/css/style.css`.
-4. Put shared frontend behavior in `frontend/js/main.js`.
+4. Put shared frontend behavior in `frontend/js/main.js` and the logic of one
+   view in its file in `frontend/js/pages/`.
 5. Keep backend and frontend code separate.
 6. Use PDO and prepared statements for every SQL operation.
 7. Never concatenate untrusted data into SQL.
@@ -185,6 +218,9 @@ docs/
 - Start the API with `php -S localhost:8000 server.php` and check every endpoint
   (status codes 200/201/400/404/409/500/503) and that Swagger at
   `/backend/public/v1/docs/` loads without errors.
+- For protected endpoints check 401 (no, invalid, or expired token) and 403
+  (customer on an admin route or another user's order), and check that
+  `info.log` and `error.log` contain the expected lines.
 - Validate HTML, navigation, responsive layout, browser console output, images,
   and route behavior.
 - Before each milestone submission, verify the required files are committed to
