@@ -8,11 +8,9 @@ class WeatherPaths
         path: '/weather/flight-conditions',
         tags: ['Weather'],
         summary: 'Current drone flight conditions',
-        description: 'Calls Open-Meteo (timeout 5 s). Send city OR latitude and longitude.',
+        description: 'Calls Open-Meteo (timeout 5 s). Current weather of a city with a flight verdict.',
         parameters: [
-            new OA\Parameter(name: 'city', in: 'query', required: false, description: 'City or place name', schema: new OA\Schema(type: 'string'), example: 'Sarajevo'),
-            new OA\Parameter(name: 'latitude', in: 'query', required: false, description: 'Latitude (-90 to 90)', schema: new OA\Schema(type: 'number')),
-            new OA\Parameter(name: 'longitude', in: 'query', required: false, description: 'Longitude (-180 to 180)', schema: new OA\Schema(type: 'number'))
+            new OA\Parameter(name: 'city', in: 'query', required: true, description: 'City or place name', schema: new OA\Schema(type: 'string'), example: 'Sarajevo')
         ],
         responses: [
             new OA\Response(response: 200, description: 'Current weather and flight verdict', content: new OA\JsonContent(ref: '#/components/schemas/FlightConditions')),
@@ -29,7 +27,7 @@ class WeatherPaths
         path: '/weather/forecast',
         tags: ['Weather'],
         summary: 'Daily drone flight forecast',
-        description: 'Daily forecast from Open-Meteo with a flight verdict for each day. Used by the booking form to show which days are suitable.',
+        description: 'Daily forecast from Open-Meteo with a flight verdict for each day. Shown in the weather widget on the home page.',
         parameters: [
             new OA\Parameter(name: 'city', in: 'query', required: true, description: 'City or place name', schema: new OA\Schema(type: 'string'), example: 'Sarajevo'),
             new OA\Parameter(name: 'days', in: 'query', required: false, description: 'Number of days (1-16)', schema: new OA\Schema(type: 'integer'), example: 5)

@@ -4,11 +4,13 @@ require_once __DIR__ . '/BaseDao.php';
 
 class SettingDao extends BaseDao
 {
+    // Works with the "settings" table.
     public function __construct()
     {
         parent::__construct('settings');
     }
 
+    // One setting by key_name, or null.
     public function getByKey(string $key): ?array
     {
         $statement = $this->connection->prepare(

@@ -4,11 +4,13 @@ require_once __DIR__ . '/BaseDao.php';
 
 class MediaDao extends BaseDao
 {
+    // Works with the "media" table.
     public function __construct()
     {
         parent::__construct('media');
     }
 
+    // Files of one order.
     public function getByOrderId(int $orderId): array
     {
         $statement = $this->connection->prepare(

@@ -12,8 +12,7 @@ class ServicePaths
             new OA\Parameter(name: 'active', in: 'query', required: false, description: 'true returns only active services', schema: new OA\Schema(type: 'boolean'), example: 'true')
         ],
         responses: [
-            new OA\Response(response: 200, description: 'List', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Service'))),
-            new OA\Response(response: 400, description: 'Invalid query parameter', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 200, description: 'List', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Service')))
         ]
     )]
     public function getAll(): void
@@ -39,13 +38,16 @@ class ServicePaths
     #[OA\Post(
         path: '/services',
         tags: ['Services'],
+        security: [['bearerAuth' => []]],
         summary: 'Create a service',
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/ServiceInput')),
         responses: [
             new OA\Response(response: 201, description: 'Created', content: new OA\JsonContent(ref: '#/components/schemas/Service')),
             new OA\Response(response: 400, description: 'Invalid data', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 409, description: 'Conflict with existing data', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 500, description: 'Server error', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 500, description: 'Server error', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Administrators only', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function create(): void
@@ -55,6 +57,7 @@ class ServicePaths
     #[OA\Put(
         path: '/services/{id}',
         tags: ['Services'],
+        security: [['bearerAuth' => []]],
         summary: 'Update a service',
         description: 'Send only the fields that change.',
         parameters: [
@@ -66,7 +69,9 @@ class ServicePaths
             new OA\Response(response: 400, description: 'Invalid data', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 409, description: 'Conflict with existing data', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 500, description: 'Server error', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 500, description: 'Server error', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Administrators only', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function update(): void
@@ -76,6 +81,7 @@ class ServicePaths
     #[OA\Delete(
         path: '/services/{id}',
         tags: ['Services'],
+        security: [['bearerAuth' => []]],
         summary: 'Delete a service',
         description: 'A service used by orders cannot be deleted (409).',
         parameters: [
@@ -85,7 +91,9 @@ class ServicePaths
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 404, description: 'Not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 409, description: 'Still in use', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 500, description: 'Server error', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 500, description: 'Server error', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Administrators only', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function delete(): void

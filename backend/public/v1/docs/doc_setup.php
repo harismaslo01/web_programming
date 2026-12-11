@@ -8,11 +8,13 @@ use OpenApi\Attributes as OA;
  */
 #[OA\Info(
     title: 'DronePilot Services API',
-    description: 'REST API for drone rental and aerial services (Milestone 3). Authentication with JWT is added in Milestone 4.',
+    description: 'REST API for drone rental and aerial services. Log in with POST /auth/login, copy the token and click Authorize. Public: health, services and drones (read), weather, settings by key, register and login. Logged-in users: own profile and own orders. Administrators: everything else.',
     version: '1.0.0'
 )]
 #[OA\Server(url: API_BASE_URL, description: 'This server')]
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Token from POST /auth/login or POST /auth/register')]
 #[OA\Tag(name: 'Health', description: 'API status')]
+#[OA\Tag(name: 'Auth', description: 'Registration, login (JWT) and the own profile')]
 #[OA\Tag(name: 'Roles', description: 'User roles')]
 #[OA\Tag(name: 'Users', description: 'User accounts')]
 #[OA\Tag(name: 'Services', description: 'Aerial services offered to customers')]
@@ -184,16 +186,14 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'name', type: 'string', nullable: true, example: 'Sarajevo'),
         new OA\Property(property: 'country', type: 'string', nullable: true, example: 'Bosnia and Herzegovina'),
         new OA\Property(property: 'latitude', type: 'number', example: 43.84864),
-        new OA\Property(property: 'longitude', type: 'number', example: 18.35644),
-        new OA\Property(property: 'timezone', type: 'string', example: 'Europe/Sarajevo')
+        new OA\Property(property: 'longitude', type: 'number', example: 18.35644)
     ]
 )]
 #[OA\Schema(
     schema: 'FlightConditions',
     properties: [
         new OA\Property(property: 'location', ref: '#/components/schemas/Location'),
-        new OA\Property(property: 'weather', type: 'object', example: ['time' => '2026-11-21T10:00', 'temperature' => 6.2, 'wind_speed' => 11.2, 'wind_gusts' => 23.0, 'precipitation' => 0, 'cloud_cover' => 40, 'visibility' => 24000, 'weather_code' => 2, 'description' => 'Partly cloudy']),
-        new OA\Property(property: 'units', type: 'object'),
+        new OA\Property(property: 'weather', type: 'object', example: ['time' => '2026-11-21T10:00', 'temperature' => 6.2, 'wind_speed' => 11.2, 'wind_gusts' => 23.0, 'precipitation' => 0, 'cloud_cover' => 40, 'visibility' => 24000, 'weather_code' => 2]),
         new OA\Property(property: 'flight', ref: '#/components/schemas/FlightVerdict'),
         new OA\Property(property: 'source', type: 'string', example: 'Open-Meteo.com')
     ]
@@ -203,12 +203,9 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'date', type: 'string', format: 'date', example: '2026-11-22'),
         new OA\Property(property: 'weather_code', type: 'integer', example: 61),
-        new OA\Property(property: 'description', type: 'string', example: 'Rain'),
         new OA\Property(property: 'temperature_min', type: 'number', example: 2.1),
         new OA\Property(property: 'temperature_max', type: 'number', example: 9.4),
-        new OA\Property(property: 'precipitation', type: 'number', example: 4.2),
         new OA\Property(property: 'precipitation_probability', type: 'integer', example: 85),
-        new OA\Property(property: 'snowfall', type: 'number', example: 0),
         new OA\Property(property: 'wind_speed', type: 'number', description: 'Maximum wind speed in km/h', example: 19.1),
         new OA\Property(property: 'wind_gusts', type: 'number', description: 'Maximum wind gusts in km/h', example: 42.5),
         new OA\Property(property: 'flight', ref: '#/components/schemas/FlightVerdict')
@@ -219,10 +216,56 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'location', ref: '#/components/schemas/Location'),
         new OA\Property(property: 'days', type: 'array', items: new OA\Items(ref: '#/components/schemas/ForecastDay')),
-        new OA\Property(property: 'units', type: 'object'),
         new OA\Property(property: 'source', type: 'string', example: 'Open-Meteo.com')
     ]
 )]
 class OpenApiSpec
+{
+}
+
+#[OA\Schema(
+    schema: 'LoginInput',
+    required: ['email', 'password'],
+    properties: [
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'admin@dronepilot.ba'),
+        new OA\Property(property: 'password', type: 'string', format: 'password', example: 'DronePilot123!')
+    ]
+)]
+#[OA\Schema(
+    schema: 'RegisterInput',
+    required: ['first_name', 'last_name', 'email', 'password'],
+    properties: [
+        new OA\Property(property: 'first_name', type: 'string', maxLength: 100, example: 'Amra'),
+        new OA\Property(property: 'last_name', type: 'string', maxLength: 100, example: 'Hadžić'),
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'amra.hadzic@example.ba'),
+        new OA\Property(property: 'password', type: 'string', format: 'password', minLength: 8, example: 'Sigurna123'),
+        new OA\Property(property: 'phone', type: 'string', nullable: true, example: '+38761222333')
+    ]
+)]
+#[OA\Schema(
+    schema: 'ProfileInput',
+    description: 'Send only the fields that change. Email, role and account status are changed only by an administrator.',
+    properties: [
+        new OA\Property(property: 'first_name', type: 'string', maxLength: 100, example: 'Amra'),
+        new OA\Property(property: 'last_name', type: 'string', maxLength: 100, example: 'Hadžić'),
+        new OA\Property(property: 'phone', type: 'string', nullable: true, example: '+38761222333'),
+        new OA\Property(property: 'password', type: 'string', format: 'password', minLength: 8, example: 'NovaLozinka123')
+    ]
+)]
+#[OA\Schema(
+    schema: 'AuthResponse',
+    properties: [
+        new OA\Property(property: 'token', type: 'string', example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'),
+        new OA\Property(property: 'expires_at', type: 'string', format: 'date-time', example: '2026-12-11T22:00:00+01:00'),
+        new OA\Property(property: 'user', type: 'object', properties: [
+            new OA\Property(property: 'id', type: 'integer', example: 1),
+            new OA\Property(property: 'first_name', type: 'string', example: 'Haris'),
+            new OA\Property(property: 'last_name', type: 'string', example: 'Kovacovic'),
+            new OA\Property(property: 'email', type: 'string', example: 'admin@dronepilot.ba'),
+            new OA\Property(property: 'role', type: 'string', enum: ['admin', 'user'], example: 'admin')
+        ])
+    ]
+)]
+class AuthSchemas
 {
 }
