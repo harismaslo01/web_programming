@@ -8,6 +8,7 @@ class AppConfig
 {
     private static ?array $values = null;
 
+    // Loads config.php once and returns one value (or the default).
     public static function get(string $key, mixed $default = null): mixed
     {
         if (self::$values === null) {

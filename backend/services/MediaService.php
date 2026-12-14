@@ -6,7 +6,7 @@ require_once __DIR__ . '/../dao/OrderDao.php';
 
 /*
  * Media are files (photos, videos, reports) delivered for an order.
- * Milestone 3 stores file metadata and URLs; the actual upload is not part of this milestone.
+ * Only file metadata and URLs are stored; there is no file upload.
  */
 class MediaService extends BaseService
 {
@@ -18,21 +18,28 @@ class MediaService extends BaseService
 
     private OrderDao $orderDao;
 
+    // Connects the service to MediaDao; OrderDao is needed to check the order.
     public function __construct()
     {
         parent::__construct(new MediaDao(), 'Media');
         $this->orderDao = new OrderDao();
     }
 
-    public function getByOrderId(int $orderId): array
+    // Files of one order: an admin sees any order, a customer only their own (403).
+    public function getByOrderIdFor(int $orderId, array $authUser): array
     {
-        if ($this->orderDao->getById($orderId) === null) {
+        $order = $this->orderDao->getById($orderId);
+        if ($order === null) {
             throw new HttpException(404, 'Order not found.');
+        }
+        if ($authUser['role'] !== 'admin' && (int) $order['user_id'] !== $authUser['id']) {
+            throw new HttpException(403, 'You can only see files of your own orders.');
         }
 
         return $this->dao->getByOrderId($orderId);
     }
 
+    // Checks and cleans media data: existing order, allowed type, safe file name and URL.
     protected function validate(array $data, bool $isCreate, ?int $id = null): array
     {
         $this->assertAllowedFields($data, ['order_id', 'file_name', 'file_type', 'file_url']);
@@ -46,7 +53,6 @@ class MediaService extends BaseService
         $this->cleanString($data, 'file_type', 100, true);
         $this->cleanString($data, 'file_url', 500);
 
-        // Rule: media must belong to an existing order.
         if (isset($data['order_id']) && $this->orderDao->getById($data['order_id']) === null) {
             throw new HttpException(400, 'The selected order does not exist.');
         }
@@ -60,9 +66,8 @@ class MediaService extends BaseService
             throw new HttpException(400, 'Unsupported file type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.');
         }
 
-        // Rule: the URL is either a site-relative path (/uploads/...) or an http(s) link.
-        if (isset($data['file_url']) && !str_starts_with($data['file_url'], '/')
-            && !preg_match('#^https?://#i', $data['file_url'])) {
+        // Rule: the URL is a site path (/uploads/...) or an http(s) link.
+        if (isset($data['file_url']) && !preg_match('#^(/|https?://)#i', $data['file_url'])) {
             throw new HttpException(400, 'The file URL must start with / or http(s)://.');
         }
 

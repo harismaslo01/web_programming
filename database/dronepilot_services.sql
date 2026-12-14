@@ -132,8 +132,8 @@ INSERT INTO drones (id, brand, model, category, serial_number, status, last_serv
 (1, 'DJI', 'Lito 1', 'Compact', 'DJI-LITO-001', 'available', '2026-09-15', 100, '2024-01-20', 'frontend/static/assets/images/lito1.JPG'),
 (2, 'DJI', 'Air 3S', 'Consumer', 'DJI-AIR3S-001', 'available', '2026-10-01', 95, '2025-04-10', 'frontend/static/assets/images/air3s.JPG'),
 (3, 'DJI', 'Mavic 4 Pro', 'Professional', 'DJI-MAVIC4-001', 'reserved', '2026-09-25', 88, '2025-08-15', 'frontend/static/assets/images/mavic.JPG'),
-(4, 'DJI', 'Mini 4 Pro', 'Compact', 'DJI-MINI4-001', 'available', '2026-10-20', 76, '2025-02-03', NULL),
-(5, 'DJI', 'Matrice 350 RTK', 'Enterprise', 'DJI-M350-001', 'maintenance', '2026-11-10', 40, '2024-06-12', NULL),
+(4, 'DJI', 'Mini 5 Pro', 'Compact', 'DJI-MINI5-001', 'available', '2026-10-20', 76, '2025-02-03', 'frontend/static/assets/images/mini5pro.png'),
+(5, 'DJI', 'Matrice 5T', 'Enterprise', 'DJI-M5T-001', 'maintenance', '2026-11-10', 40, '2024-06-12', 'frontend/static/assets/images/matrice5t.png'),
 (6, 'DJI', 'Avata 2', 'FPV', 'DJI-AVATA2-001', 'retired', '2026-03-02', NULL, '2023-11-05', NULL);
 
 INSERT INTO orders (id, user_id, service_id, drone_id, order_number, title, description, location, scheduled_date, status, total_price, notes) VALUES

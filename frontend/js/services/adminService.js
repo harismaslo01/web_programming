@@ -1,44 +1,34 @@
 /*
- * Frontend service for the admin panel. It reads every entity from the REST API.
- * Views never call the API directly; main.js asks this service and renders the result.
- * Creating, editing and deleting records from the admin panel comes in Milestone 4 (JWT).
+ * Admin panel: create, read, update and delete for every entity.
+ * entity is the API resource name: services, orders, drones, users, roles, media, settings.
  */
 const AdminService = {
-    getServices() {
-        return apiGet('services');
+    // GET /<entity>
+    list(entity) {
+        return apiGet(entity);
     },
 
-    getOrders() {
-        return apiGet('orders');
+    // POST /<entity>
+    create(entity, data) {
+        return apiPost(entity, data);
     },
 
-    getDrones() {
-        return apiGet('drones');
+    // PUT /<entity>/<id>
+    update(entity, id, data) {
+        return apiPut(`${entity}/${id}`, data);
     },
 
-    getUsers() {
-        return apiGet('users');
+    // DELETE /<entity>/<id>
+    remove(entity, id) {
+        return apiDelete(`${entity}/${id}`);
     },
 
-    getRoles() {
-        return apiGet('roles');
-    },
-
-    getSettings() {
-        return apiGet('settings');
-    },
-
-    /* Loads all admin data at once (the lists are small), so every section can use it. */
+    // Loads all seven lists at once (they are small), so every table and form can use them.
     async loadAll() {
-        const [services, orders, drones, users, roles, settings] = await Promise.all([
-            this.getServices(),
-            this.getOrders(),
-            this.getDrones(),
-            this.getUsers(),
-            this.getRoles(),
-            this.getSettings()
+        const [services, orders, drones, users, roles, media, settings] = await Promise.all([
+            this.list('services'), this.list('orders'), this.list('drones'), this.list('users'),
+            this.list('roles'), this.list('media'), this.list('settings')
         ]);
-
-        return { services, orders, drones, users, roles, settings };
+        return { services, orders, drones, users, roles, media, settings };
     }
 };

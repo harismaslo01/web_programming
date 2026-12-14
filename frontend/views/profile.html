@@ -1,46 +1,170 @@
+<!-- Personal dashboard of the logged-in user. Filled by pages/profilePage.js
+     (AuthService: GET/PUT /auth/me, OrderService: GET/POST/PUT /orders, GET /orders/{id}/media). -->
 <main class="container py-5">
-        <div class="row g-4">
-            <div class="col-lg-4">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
-                    <div class="card-body p-4 text-center">
-                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3 profile-avatar">
-                            <i class="bi bi-person-fill"></i>
-                        </div>
-                        <h2 class="h4 fw-bold">Haris Kovačević</h2>
-                        <p class="text-muted mb-3">Klijent / Operater</p>
-                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">Aktivan</span>
-                    </div>
+    <!-- Greeting and own statistics -->
+    <section class="profile-hero mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div id="profileAvatar" class="profile-avatar-initials" aria-hidden="true">-</div>
+            <div class="flex-grow-1">
+                <p class="text-white-50 small text-uppercase mb-1">Moj profil</p>
+                <h1 id="profileGreeting" class="h3 fw-bold mb-1">Dobrodošli</h1>
+                <p id="profileEmail" class="mb-0 text-white-50"></p>
+            </div>
+            <span id="profileRole" class="badge rounded-pill bg-light text-dark px-3 py-2"></span>
+        </div>
+        <div class="row g-3 mt-2">
+            <div class="col-4">
+                <div class="profile-stat">
+                    <strong id="statMyOrders">-</strong>
+                    <span>narudžbi</span>
                 </div>
             </div>
-
-            <div class="col-lg-8">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
-                    <div class="card-body p-4">
-                        <h3 class="h4 fw-bold mb-4">Detalji profila</h3>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Ime i prezime</label>
-                                <input type="text" class="form-control" value="Haris Kovačević" readonly>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Email</label>
-                                <input type="email" class="form-control" value="haris@dronpilot.ba" readonly>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Telefon</label>
-                                <input type="tel" class="form-control" value="+387 62 123 456" readonly>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Uloga</label>
-                                <input type="text" class="form-control" value="Klijent" readonly>
-                            </div>
-                        </div>
-                        <div class="mt-4 d-flex gap-2">
-                            <button class="btn btn-primary rounded-pill px-4">Uredi profil</button>
-                            <button class="btn btn-outline-secondary rounded-pill px-4">Promijeni lozinku</button>
-                        </div>
-                    </div>
+            <div class="col-4">
+                <div class="profile-stat">
+                    <strong id="statMyActive">-</strong>
+                    <span>aktivnih</span>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="profile-stat">
+                    <strong id="statMyCompleted">-</strong>
+                    <span>završenih</span>
                 </div>
             </div>
         </div>
-    </main>
+    </section>
+
+    <div class="row g-4">
+        <!-- Booking -->
+        <div class="col-lg-5">
+            <section class="panel-card h-100">
+                <h2 class="h5 fw-bold mb-1"><i class="bi bi-calendar-plus text-primary me-2"></i>Rezerviši termin</h2>
+                <p class="text-muted small mb-3">Pri rezervaciji provjeravamo prognozu za mjesto i vrijeme leta. Po kiši, snijegu, magli i jakom vjetru dron ne leti.</p>
+
+                <div id="bookingResult" class="d-none" role="status" aria-live="polite"></div>
+
+                <form id="bookingForm" novalidate>
+                    <div class="mb-3">
+                        <label for="bookingService" class="form-label fw-semibold">Usluga</label>
+                        <select id="bookingService" class="form-select" required>
+                            <option value="">Učitavanje usluga...</option>
+                        </select>
+                        <div class="invalid-feedback">Izaberite uslugu.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bookingTitle" class="form-label fw-semibold">Naziv projekta</label>
+                        <input type="text" id="bookingTitle" class="form-control" maxlength="150" placeholder="npr. Snimanje kuće za oglas" required>
+                        <div class="invalid-feedback">Unesite naziv (najviše 150 znakova).</div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="bookingLocation" class="form-label fw-semibold">Lokacija (grad)</label>
+                            <input type="text" id="bookingLocation" class="form-control" maxlength="150" placeholder="npr. Sarajevo" required>
+                            <div class="invalid-feedback">Unesite grad (slova, razmak, crtica).</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="bookingDate" class="form-label fw-semibold">Datum i vrijeme</label>
+                            <input type="datetime-local" id="bookingDate" class="form-control" required>
+                            <div class="invalid-feedback">Izaberite termin u budućnosti.</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bookingDescription" class="form-label fw-semibold">Opis <span class="text-muted fw-normal">(nije obavezno)</span></label>
+                        <textarea id="bookingDescription" class="form-control" rows="2" maxlength="5000" placeholder="Šta treba snimiti ili pregledati?"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bookingNotes" class="form-label fw-semibold">Napomena <span class="text-muted fw-normal">(nije obavezno)</span></label>
+                        <textarea id="bookingNotes" class="form-control" rows="2" maxlength="5000"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 w-100">
+                        <i class="bi bi-send me-2"></i>Pošalji rezervaciju
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <!-- Own orders -->
+        <div class="col-lg-7">
+            <section class="panel-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-bag-check text-primary me-2"></i>Moje narudžbe</h2>
+                    <a href="#/home" data-section="vrijeme" class="small text-decoration-none"><i class="bi bi-cloud-sun me-1"></i>Provjeri vrijeme</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Narudžba</th>
+                                <th>Termin</th>
+                                <th>Status</th>
+                                <th class="text-end">Cijena</th>
+                                <th class="text-end">Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody id="myOrdersBody">
+                            <tr><td colspan="5" class="text-center text-muted py-4">Učitavanje...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Profile details -->
+        <div class="col-12">
+            <section class="panel-card">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-gear text-primary me-2"></i>Podaci profila</h2>
+                <div id="profileResult" class="d-none" role="status" aria-live="polite"></div>
+                <form id="profileForm" novalidate>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="profileFirstName" class="form-label fw-semibold">Ime</label>
+                            <input type="text" id="profileFirstName" class="form-control" maxlength="100" required>
+                            <div class="invalid-feedback">Unesite ime.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="profileLastName" class="form-label fw-semibold">Prezime</label>
+                            <input type="text" id="profileLastName" class="form-control" maxlength="100" required>
+                            <div class="invalid-feedback">Unesite prezime.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="profilePhone" class="form-label fw-semibold">Telefon</label>
+                            <input type="tel" id="profilePhone" class="form-control" maxlength="20" pattern="\+?[0-9 \-\/]{6,20}">
+                            <div class="invalid-feedback">Telefon: cifre, razmaci, + i crtica (6 do 20 znakova).</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="profileEmailInput" class="form-label fw-semibold">Email</label>
+                            <input type="email" id="profileEmailInput" class="form-control" readonly>
+                            <div class="form-text">Email mijenja administrator.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="profilePassword" class="form-label fw-semibold">Nova lozinka <span class="text-muted fw-normal">(nije obavezno)</span></label>
+                            <input type="password" id="profilePassword" class="form-control" minlength="8" autocomplete="new-password">
+                            <div class="invalid-feedback">Najmanje 8 znakova.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="profilePasswordConfirm" class="form-label fw-semibold">Potvrda nove lozinke</label>
+                            <input type="password" id="profilePasswordConfirm" class="form-control" autocomplete="new-password">
+                            <div class="invalid-feedback">Lozinke se ne poklapaju.</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary rounded-pill px-4 mt-3">
+                        <i class="bi bi-check2 me-2"></i>Sačuvaj promjene
+                    </button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <!-- Delivered files of one order -->
+    <div class="modal fade" id="mediaModal" tabindex="-1" aria-labelledby="mediaModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0">
+                <div class="modal-header">
+                    <h2 class="modal-title h5 fw-bold" id="mediaModalTitle">Materijali</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+                </div>
+                <div id="mediaModalBody" class="modal-body"></div>
+            </div>
+        </div>
+    </div>
+</main>

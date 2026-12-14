@@ -1,24 +1,21 @@
 <?php
 
 /*
- * An expected error with an HTTP status code, e.g. 400 (invalid input), 404 (not found),
- * 409 (conflict) or 503 (external service unavailable).
- * The global error handler in index.php returns its message to the client as JSON.
+ * An expected error with an HTTP status code: 400, 401, 403, 404, 409, 503 ...
+ * ErrorHandler returns its message to the client as {"error": "..."}.
  */
 class HttpException extends RuntimeException
 {
     private int $statusCode;
 
+    // Stores the status code next to the normal exception message.
     public function __construct(int $statusCode, string $message)
     {
-        if ($statusCode < 400 || $statusCode > 599) {
-            throw new InvalidArgumentException('HTTP exceptions must use a 4xx or 5xx status code.');
-        }
-
         parent::__construct($message);
         $this->statusCode = $statusCode;
     }
 
+    // The HTTP status code for the response.
     public function getStatusCode(): int
     {
         return $this->statusCode;

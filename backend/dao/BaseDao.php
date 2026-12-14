@@ -7,18 +7,21 @@ abstract class BaseDao
     protected PDO $connection;
     protected string $table;
 
+    // Opens the shared PDO connection and remembers the table name.
     public function __construct(string $table)
     {
         $this->connection = Database::getConnection();
         $this->table = $table;
     }
 
+    // SELECT of all rows.
     public function getAll(): array
     {
         $statement = $this->connection->query("SELECT * FROM {$this->table}");
         return $statement->fetchAll();
     }
 
+    // One row by id, or null.
     public function getById(int $id): ?array
     {
         $statement = $this->connection->prepare(
@@ -30,6 +33,7 @@ abstract class BaseDao
         return $row === false ? null : $row;
     }
 
+    // INSERT with named placeholders (:column); returns the new id.
     public function create(array $data): int
     {
         if (empty($data)) {
@@ -49,6 +53,7 @@ abstract class BaseDao
         return (int) $this->connection->lastInsertId();
     }
 
+    // UPDATE of the given columns of one row.
     public function update(int $id, array $data): bool
     {
         if (empty($data)) {
@@ -71,6 +76,7 @@ abstract class BaseDao
         return $statement->execute($parameters);
     }
 
+    // DELETE of one row by id.
     public function delete(int $id): bool
     {
         $statement = $this->connection->prepare(
@@ -110,6 +116,7 @@ abstract class BaseDao
         return $row === false ? null : $row;
     }
 
+    // ['name' => 'x'] -> [':name' => 'x'] for execute().
     protected function namedParameters(array $data): array
     {
         $parameters = [];
@@ -119,6 +126,7 @@ abstract class BaseDao
         return $parameters;
     }
 
+    // Column names go into the SQL text, so only letters, digits and _ are allowed.
     private function validateColumns(array $columns): void
     {
         foreach ($columns as $column) {

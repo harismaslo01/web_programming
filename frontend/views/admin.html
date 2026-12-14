@@ -1,4 +1,5 @@
-<!-- Admin panel: every section is filled by main.js with data from the REST API (frontend/js/services/adminService.js). -->
+<!-- Admin panel: every section is filled by pages/adminPage.js with data from the REST API
+     (frontend/js/services/adminService.js). Create and edit use the shared #entityModal form. -->
 <div class="admin-layout">
     <aside class="admin-sidebar">
         <div class="brand-box">
@@ -8,10 +9,12 @@
 
         <nav class="admin-nav" aria-label="Admin navigacija">
             <a href="#/admin?section=dashboard" data-admin-link="dashboard"><i class="bi bi-grid-1x2-fill me-2"></i> Kontrolna tabla</a>
-            <a href="#/admin?section=services" data-admin-link="services"><i class="bi bi-briefcase-fill me-2"></i> Usluge</a>
             <a href="#/admin?section=orders" data-admin-link="orders"><i class="bi bi-bag-check-fill me-2"></i> Narudžbe</a>
+            <a href="#/admin?section=services" data-admin-link="services"><i class="bi bi-briefcase-fill me-2"></i> Usluge</a>
             <a href="#/admin?section=drones" data-admin-link="drones"><i class="bi bi-rocket-takeoff-fill me-2"></i> Dronovi</a>
-            <a href="#/admin?section=clients" data-admin-link="clients"><i class="bi bi-people-fill me-2"></i> Klijenti</a>
+            <a href="#/admin?section=clients" data-admin-link="clients"><i class="bi bi-people-fill me-2"></i> Korisnici</a>
+            <a href="#/admin?section=media" data-admin-link="media"><i class="bi bi-images me-2"></i> Mediji</a>
+            <a href="#/admin?section=roles" data-admin-link="roles"><i class="bi bi-shield-lock-fill me-2"></i> Uloge</a>
             <a href="#/admin?section=settings" data-admin-link="settings"><i class="bi bi-gear-fill me-2"></i> Postavke</a>
             <a href="#/home" class="admin-nav-back"><i class="bi bi-arrow-left me-2"></i> Nazad na sajt</a>
         </nav>
@@ -23,7 +26,9 @@
                 <p class="text-uppercase text-muted small mb-1">Admin panel</p>
                 <h2 id="adminTitle" class="fw-bold mb-0">Kontrolna tabla</h2>
             </div>
-            <span class="admin-live-badge"><i class="bi bi-database-check me-2"></i>Podaci iz baze</span>
+            <button id="adminAddButton" type="button" class="btn btn-primary rounded-pill px-4 d-none">
+                <i class="bi bi-plus-lg me-2"></i><span id="adminAddLabel">Dodaj</span>
+            </button>
         </header>
 
         <div id="adminStatus" class="mb-3" role="status" aria-live="polite"></div>
@@ -105,27 +110,6 @@
             </div>
         </section>
 
-        <!-- Usluge -->
-        <section data-admin-section="services" class="d-none">
-            <div class="panel-card">
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Usluga</th>
-                                <th>Opis</th>
-                                <th class="text-end">Cijena</th>
-                                <th>Trajanje</th>
-                                <th>Narudžbe</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="servicesBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
         <!-- Narudžbe -->
         <section data-admin-section="orders" class="d-none">
             <div class="panel-card">
@@ -156,9 +140,32 @@
                                 <th>Termin</th>
                                 <th>Status</th>
                                 <th class="text-end">Cijena</th>
+                                <th class="text-end">Akcije</th>
                             </tr>
                         </thead>
                         <tbody id="ordersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Usluge -->
+        <section data-admin-section="services" class="d-none">
+            <div class="panel-card">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Usluga</th>
+                                <th>Opis</th>
+                                <th class="text-end">Cijena</th>
+                                <th>Trajanje</th>
+                                <th>Narudžbe</th>
+                                <th>Status</th>
+                                <th class="text-end">Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody id="servicesBody"></tbody>
                     </table>
                 </div>
             </div>
@@ -177,6 +184,7 @@
                                 <th>Status</th>
                                 <th>Baterija</th>
                                 <th>Zadnji servis</th>
+                                <th class="text-end">Akcije</th>
                             </tr>
                         </thead>
                         <tbody id="dronesBody"></tbody>
@@ -185,7 +193,7 @@
             </div>
         </section>
 
-        <!-- Klijenti -->
+        <!-- Korisnici -->
         <section data-admin-section="clients" class="d-none">
             <div class="panel-card">
                 <div class="table-responsive">
@@ -198,9 +206,49 @@
                                 <th>Uloga</th>
                                 <th>Narudžbe</th>
                                 <th>Nalog</th>
+                                <th class="text-end">Akcije</th>
                             </tr>
                         </thead>
                         <tbody id="clientsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mediji -->
+        <section data-admin-section="media" class="d-none">
+            <div class="panel-card">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Fajl</th>
+                                <th>Narudžba</th>
+                                <th>Tip</th>
+                                <th>Dodano</th>
+                                <th class="text-end">Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mediaBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Uloge -->
+        <section data-admin-section="roles" class="d-none">
+            <div class="panel-card">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Uloga</th>
+                                <th>Opis</th>
+                                <th>Korisnici</th>
+                                <th class="text-end">Akcije</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rolesBody"></tbody>
                     </table>
                 </div>
             </div>
@@ -216,6 +264,7 @@
                                 <th>Ključ</th>
                                 <th>Vrijednost</th>
                                 <th>Opis</th>
+                                <th class="text-end">Akcije</th>
                             </tr>
                         </thead>
                         <tbody id="settingsBody"></tbody>
@@ -224,4 +273,26 @@
             </div>
         </section>
     </main>
+</div>
+
+<!-- One form for creating and editing any entity; the fields are built from the config in adminPage.js. -->
+<div class="modal fade" id="entityModal" tabindex="-1" aria-labelledby="entityModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0">
+            <form id="entityForm" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title h5 fw-bold" id="entityModalTitle">Uređivanje</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="entityFormError" class="alert alert-danger d-none" role="alert"></div>
+                    <div id="entityFormFields" class="row g-3"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Odustani</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Sačuvaj</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>

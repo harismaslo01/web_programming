@@ -307,3 +307,140 @@ Deliverables added:
   6 drones, 10 orders, 7 media files, 5 settings). All sample users got the
   known password `DronePilot123!`, and the SQL file now starts with
   `SET NAMES utf8mb4` so names with č, ć, ž import correctly.
+
+## Milestone 4: Authentication, authorization, middleware, logging and connected frontend
+
+**Deadline:** Monday, December 21, 2026 at 8:00 AM.
+
+**AI tools used:**
+- Claude Code (Anthropic) in VS Code: designed and wrote the JWT login and
+  registration (`AuthService`, `AuthRoutes`), the middleware classes
+  (`AuthMiddleware`, `RoleMiddleware`, `RequestLogMiddleware`, `ErrorHandler`),
+  the ownership rules in the services, the OpenAPI security changes, and the
+  connected frontend (frontend services, page files, profile dashboard, admin
+  CRUD).
+- Context7 (documentation lookup through Claude Code): current FlightPHP
+  middleware API (`before()`, `addMiddleware()`, `Flight::group`) and
+  firebase/php-jwt (`JWT::encode`, `JWT::decode`, exception classes).
+- Headless Microsoft Edge driven by test pages written by the AI: login,
+  booking, cancel, admin create/edit/delete, 401 and 403 flows in a real browser.
+- curl: the access matrix of the API (guest, customer, admin, expired and forged
+  tokens).
+
+**Most important prompts:**
+- The Milestone 4 requirements from the project document (authentication,
+  authorization, additional middleware, logging, connected frontend).
+- Decisions given to the AI: "use firebase/php-jwt" and "customers book and
+  manage their own orders, administrators manage everything".
+- "Fix the admin panel: the sidebar buttons do not work; add data to the
+  database if needed." (earlier, it led to the CRUD panel)
+- "Check that everything is done correctly for M1, M2, M3, and M4." The audit
+  found that the ERD image was out of date (no `orders.location`, typo
+  `file_tyte`), so the follow-up prompt was "Make a new ERD". The AI generated
+  `database.png` from the `CREATE TABLE` statements (HTML/SVG page rendered to
+  PNG with headless Edge) and it was checked against the SQL file.
+
+**Result:**
+- Registration and login with hashed passwords; a JWT (HS256, 8 hours) is issued
+  at login and checked by `AuthMiddleware` on every protected route (401).
+- `RoleMiddleware` as a reusable role check (403); routes declare access with
+  `authOnly()` or `adminOnly()`. Customers see and cancel only their own orders.
+- `RequestLogMiddleware` writes every request to `info.log` (method, route,
+  status, user, role, duration); `ErrorHandler` returns JSON errors without
+  stack traces and writes exceptions, failed logins, and 401/403 to `error.log`.
+- Swagger UI has an Authorize button (bearerAuth); 34 protected operations
+  document 401/403.
+- Frontend: catalog and weather from the API, login/registration, profile
+  dashboard with booking (weather refusal shown in Bosnian), own orders,
+  cancel, delivered files, profile edit; admin panel with create, edit, and
+  delete for all seven entities. The JWT is sent with every request; 401 opens
+  the login page, 403 shows a message. The static pages `drones.html` and
+  `orders.html` were removed.
+
+### Incorrect case 1: POST routes left without protection
+
+- **What was wrong:** The AI added `->addMiddleware(adminOnly())` to the service
+  and drone routes with a regular expression. The expression matched PUT and
+  DELETE but skipped POST, so anybody could still create services and drones.
+- **How it was noticed:** The script reported "2" changed routes per file instead
+  of 3, and a grep of the route closings showed `POST /services` and
+  `POST /drones` ending in a plain `});`.
+- **How it was fixed:** The two lines were changed directly, and curl confirmed
+  `POST /services` returns 401 without a token and 403 for a customer.
+
+### Incorrect case 2: Edits that silently changed nothing
+
+- **What was wrong:** The AI changed `RoleService.php` with `str_replace` in a PHP
+  one-liner. The file had Windows line endings (CRLF) after the checkout, the
+  search text had LF, and nothing was replaced, without any error.
+- **How it was noticed:** The script printed the number of replacements:
+  `0 0 0`.
+- **How it was fixed:** The changes were made with the editor tool, which keeps
+  the line endings, and `php -l` plus API tests confirmed them.
+
+### Incorrect case 3: An admin could lock everybody out
+
+- **What was wrong:** With full CRUD in the admin panel, an administrator could
+  rename the role "Admin" (the token would then carry another role name and
+  `RoleMiddleware('admin')` would refuse every admin request), delete it, or
+  deactivate or demote their own account.
+- **How it was noticed:** While writing the admin forms, the AI checked how the
+  role name travels from the `roles` table into the token.
+- **How it was fixed:** `RoleService` refuses to rename or delete the built-in
+  Admin and User roles (409), and `UserService::updateFor()/deleteFor()` refuse
+  changes to the admin's own status, role, or account (409).
+
+### Incorrect case 4: A browser test that failed for the wrong reason
+
+- **What was wrong:** The AI's test page looked for the "Otkaži" button by text,
+  but the test HTML had no `<meta charset="utf-8">`, so "ž" was read with the
+  wrong encoding and the test reported that the cancel button was missing.
+- **How it was noticed:** A separate check listed the buttons of the row and
+  showed that the application rendered "Otkaži" correctly.
+- **How it was fixed:** The test page got `<meta charset="utf-8">` and waits for
+  rows to appear instead of fixed delays; the full scenario then passed with no
+  JavaScript errors.
+
+### Simplification before the defense
+
+- **Prompt:** "Check the whole project in detail. Remove everything that is too
+  complex for the defense and can be removed while all requirements stay met.
+  Add very short comments above every function saying what it does and how."
+- **Removed (not required and not used by the frontend):** drone search and
+  filters (`?search=`, `?status=`...), weather by coordinates, the PHP-stream
+  fallback next to cURL, extra weather rules (temperature, visibility, rain
+  probability, snowfall amount), the English weather descriptions, the filters
+  `GET /orders?user_id=`, `GET /media?order_id=`, the routes
+  `GET /users/{id}/orders` and `GET /settings/key/{key}`, `HealthService`, the
+  `getallheaders()` fallback in `AuthMiddleware`, the `timezone` config key,
+  the frontend request timeout, the localStorage try/catch wrappers, the stale
+  render guard, the retry buttons, the admin message translations, the battery
+  bar, and 8 unused CSS rules. `server.php` went from 53 to 17 lines.
+- **Kept:** every requirement of M1-M4 (CRUD for 7 entities, JWT, role and
+  logging middleware, error handler, info/error logs, Open-Meteo with timeout,
+  fallback and booking check, Swagger for all 43 operations).
+- **Checked with:** 28 curl tests (200/201/400/401/403/404/405/409), a weather
+  refusal at a rainy hour, the built-in server, `DaoTest.php`, and a 26-step
+  headless browser scenario with no JavaScript errors.
+
+### Incorrect case 5: A toggle that could hide the navbar by accident
+
+- **What was wrong:** While shortening `main.js`, the AI wrote
+  `navbar.classList.toggle(d-none, routes[route] && ...)`. For an unknown
+  route the second argument is `undefined`, and `toggle()` then switches the
+  class instead of setting it, so the navbar could disappear.
+- **How it was noticed:** Re-reading the new router for routes that do not exist.
+- **How it was fixed:** The condition is wrapped in `Boolean(...)`, and a test
+  opened `#/nepostoji` and confirmed the home page with a visible navbar.
+
+### Incorrect case 6: A scroll bug that was only in the test
+
+- **What was wrong:** The browser test reported that the navbar link
+  "Dronovi" did not scroll (`scrollY` stayed 0), and the AI first suspected the
+  new click handler.
+- **How it was noticed:** Even a direct `window.scrollTo(0, 500)` stayed at 0 in
+  the headless browser, also with the old code, so the test could not scroll at
+  all.
+- **How it was fixed:** No application change was needed. The test replaced
+  `scrollIntoView` with a recorder and confirmed that every section link asks
+  for the right section and keeps the `#/home` route.

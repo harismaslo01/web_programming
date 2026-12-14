@@ -10,50 +10,19 @@ class DroneService extends BaseService
 
     private OrderDao $orderDao;
 
+    // Connects the service to DroneDao; OrderDao is needed for the delete rule.
     public function __construct()
     {
         parent::__construct(new DroneDao(), 'Drone');
         $this->orderDao = new OrderDao();
     }
 
-    public function search(string $term): array
-    {
-        return $this->dao->search($term);
-    }
-
-    public function filter(array $filters): array
-    {
-        $allowedFilters = ['status', 'category', 'brand'];
-        $filters = array_intersect_key($filters, array_flip($allowedFilters));
-
-        foreach ($filters as $filter => $value) {
-            if (!is_string($value)) {
-                throw new HttpException(
-                    400,
-                    sprintf('The %s filter must be a string.', $filter)
-                );
-            }
-
-            if ($filter === 'status' && !in_array($value, self::STATUSES, true)) {
-                throw new HttpException(400, 'Invalid drone status filter.');
-            }
-        }
-
-        return $this->dao->filter($filters);
-    }
-
+    // Checks and cleans drone data; serial numbers must be unique (409).
     protected function validate(array $data, bool $isCreate, ?int $id = null): array
     {
         $this->assertAllowedFields($data, [
-            'brand',
-            'model',
-            'category',
-            'serial_number',
-            'status',
-            'last_service_date',
-            'battery_level',
-            'purchase_date',
-            'image_url'
+            'brand', 'model', 'category', 'serial_number', 'status',
+            'last_service_date', 'battery_level', 'purchase_date', 'image_url'
         ]);
 
         if ($isCreate) {
@@ -76,13 +45,6 @@ class DroneService extends BaseService
             if ($existing !== null && (int) $existing['id'] !== $id) {
                 throw new HttpException(409, 'A drone with this serial number already exists.');
             }
-        }
-
-        // Rule: a drone cannot be serviced before it was purchased.
-        $purchaseDate = $data['purchase_date'] ?? null;
-        $serviceDate = $data['last_service_date'] ?? null;
-        if ($purchaseDate !== null && $serviceDate !== null && $serviceDate < $purchaseDate) {
-            throw new HttpException(400, 'The last service date cannot be before the purchase date.');
         }
 
         return $data;

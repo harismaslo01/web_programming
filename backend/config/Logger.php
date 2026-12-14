@@ -10,16 +10,19 @@ class Logger
 {
     private const LOG_DIRECTORY = __DIR__ . '/../logs';
 
+    // Line in logs/info.log.
     public static function info(string $message): void
     {
         self::write('info.log', 'INFO', $message);
     }
 
+    // Line in logs/error.log.
     public static function error(string $message): void
     {
         self::write('error.log', 'ERROR', $message);
     }
 
+    // Appends "[time] LEVEL message" to the file.
     private static function write(string $fileName, string $level, string $message): void
     {
         if (!is_dir(self::LOG_DIRECTORY)) {

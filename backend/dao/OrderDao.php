@@ -4,11 +4,13 @@ require_once __DIR__ . '/BaseDao.php';
 
 class OrderDao extends BaseDao
 {
+    // Works with the "orders" table.
     public function __construct()
     {
         parent::__construct('orders');
     }
 
+    // Orders of one user, newest first.
     public function getByUserId(int $userId): array
     {
         $statement = $this->connection->prepare(
